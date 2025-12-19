@@ -24,6 +24,7 @@
 
 #include "control/control.hpp"
 #include "controls/input.h"
+#include "diablo_msg.hpp"
 #include "engine/clx_sprite.hpp"
 #include "engine/dx.h"
 #include "engine/events.hpp"
@@ -308,7 +309,7 @@ bool HandleProgressBarUpdate()
 	}
 	return true;
 }
-
+bool doautosave = false;
 void DoLoad(interface_mode uMsg)
 {
 	IncProgress();
@@ -316,6 +317,12 @@ void DoLoad(interface_mode uMsg)
 	IncProgress();
 
 	Player &myPlayer = *MyPlayer;
+
+	//get and cache autosave setting
+    AutoSaveModes autosavemode = *GetOptions().Gameplay.enableAutoSave;
+	//set autosave to false as default
+	doautosave = false;
+
 	tl::expected<void, std::string> loadResult;
 	switch (uMsg) {
 	case WM_DIABLOADGAME:
@@ -333,10 +340,15 @@ void DoLoad(interface_mode uMsg)
 		loadResult = LoadGameLevel(true, ENTRY_MAIN);
 		if (loadResult.has_value()) IncProgress();
 		break;
-	case WM_DIABNEXTLVL:
+	case WM_DIABNEXTLVL: //From dungeon level to next level down
 		IncProgress();
 		if (!gbIsMultiplayer) {
 			pfile_save_level();
+			//dungeon level up, so only autosave if it's set to OnLevel
+			if (autosavemode == AutoSaveModes::OnLevel)
+			{
+				doautosave = true;
+			}
 		} else {
 			DeltaSaveLevel();
 		}
@@ -349,10 +361,14 @@ void DoLoad(interface_mode uMsg)
 		loadResult = LoadGameLevel(false, ENTRY_MAIN);
 		if (loadResult.has_value()) IncProgress();
 		break;
-	case WM_DIABPREVLVL:
+	case WM_DIABPREVLVL: //From dungeon level to previous level up
 		IncProgress();
 		if (!gbIsMultiplayer) {
 			pfile_save_level();
+			// dungeon level down, so only autosave if it's set to OnLevel
+			if (autosavemode == AutoSaveModes::OnLevel) {
+				doautosave = true;
+			}
 		} else {
 			DeltaSaveLevel();
 		}
@@ -365,14 +381,18 @@ void DoLoad(interface_mode uMsg)
 		loadResult = LoadGameLevel(false, ENTRY_PREV);
 		if (loadResult.has_value()) IncProgress();
 		break;
-	case WM_DIABSETLVL:
+	case WM_DIABSETLVL: //moves from dungeon level to quest level
 		// Note: ReturnLevel, ReturnLevelType and ReturnLvlPosition is only set to ensure vanilla compatibility
 		ReturnLevel = GetMapReturnLevel();
 		ReturnLevelType = GetLevelType(ReturnLevel);
 		ReturnLvlPosition = GetMapReturnPosition();
 		IncProgress();
+		// dungeon level change to quest, so only autosave if it's set to OnLevel
 		if (!gbIsMultiplayer) {
 			pfile_save_level();
+			if (autosavemode == AutoSaveModes::OnLevel) {
+				doautosave = true;
+			}
 		} else {
 			DeltaSaveLevel();
 		}
@@ -385,10 +405,14 @@ void DoLoad(interface_mode uMsg)
 		loadResult = LoadGameLevel(false, ENTRY_SETLVL);
 		if (loadResult.has_value()) IncProgress();
 		break;
-	case WM_DIABRTNLVL:
+	case WM_DIABRTNLVL: //returns from quest level to dungeon level
 		IncProgress();
 		if (!gbIsMultiplayer) {
 			pfile_save_level();
+			// dungeon level change from quest back to regular dungeon, so only autosave if it's set to OnLevel
+			if (autosavemode == AutoSaveModes::OnLevel) {
+				doautosave = true;
+			}
 		} else {
 			DeltaSaveLevel();
 		}
@@ -401,10 +425,14 @@ void DoLoad(interface_mode uMsg)
 		loadResult = LoadGameLevel(false, ENTRY_RTNLVL);
 		if (loadResult.has_value()) IncProgress();
 		break;
-	case WM_DIABWARPLVL:
+	case WM_DIABWARPLVL: //From dungeon into portal
 		IncProgress();
 		if (!gbIsMultiplayer) {
 			pfile_save_level();
+			//whether it's set to OnLevel or OnTown, it should trigger since going to down is a level change
+			if (autosavemode != AutoSaveModes::Off) {
+				doautosave = true;
+			}
 		} else {
 			DeltaSaveLevel();
 		}
@@ -415,10 +443,14 @@ void DoLoad(interface_mode uMsg)
 		loadResult = LoadGameLevel(false, ENTRY_WARPLVL);
 		if (loadResult.has_value()) IncProgress();
 		break;
-	case WM_DIABTOWNWARP:
+	case WM_DIABTOWNWARP: //warps from town to dungeon
 		IncProgress();
 		if (!gbIsMultiplayer) {
 			pfile_save_level();
+			// warp from town to dungeon level, so only autosave if it's set to OnLevel
+			if (autosavemode == AutoSaveModes::OnLevel) {
+				doautosave = true;
+			}
 		} else {
 			DeltaSaveLevel();
 		}
@@ -431,10 +463,14 @@ void DoLoad(interface_mode uMsg)
 		loadResult = LoadGameLevel(false, ENTRY_TWARPDN);
 		if (loadResult.has_value()) IncProgress();
 		break;
-	case WM_DIABTWARPUP:
+	case WM_DIABTWARPUP: //shortcuts from deep dungeon levels to town
 		IncProgress();
 		if (!gbIsMultiplayer) {
 			pfile_save_level();
+			// whether it's set to OnLevel or OnTown, it should trigger since going to down is a level change
+			if (autosavemode != AutoSaveModes::Off) {
+				doautosave = true;
+			}
 		} else {
 			DeltaSaveLevel();
 		}
@@ -446,10 +482,13 @@ void DoLoad(interface_mode uMsg)
 		loadResult = LoadGameLevel(false, ENTRY_TWARPUP);
 		if (loadResult.has_value()) IncProgress();
 		break;
-	case WM_DIABRETOWN:
+	case WM_DIABRETOWN: //Taking the dungeon stairs from town back into the cathedral after a town reset.
 		IncProgress();
 		if (!gbIsMultiplayer) {
 			pfile_save_level();
+			if (autosavemode == AutoSaveModes::OnLevel || autosavemode == AutoSaveModes::OnTown) {
+				doautosave = true;
+			}
 		} else {
 			DeltaSaveLevel();
 		}
@@ -553,6 +592,15 @@ void ProgressEventHandler(const SDL_Event &event, uint16_t modState)
 		gbSomebodyWonGameKludge = false;
 		ProgressEventHandlerState.done = true;
 
+		//only auto save if singleplayer, and if doautosave is set
+		//doautosave is used to filter load events, whether any level load
+		//or just going to town triggers for auto save.
+		if (!gbIsMultiplayer && doautosave)
+		{
+			doautosave = false;
+			SaveGame();
+			InitDiabloMsg("AutoSaved", 1000);
+		}
 #if !defined(USE_SDL1) && !defined(__vita__)
 		if (renderer != nullptr) {
 			InitVirtualGamepadTextures(*renderer);

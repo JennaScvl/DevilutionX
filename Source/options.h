@@ -101,6 +101,15 @@ enum class FloatingNumbers : uint8_t {
 	Vertical = 2,
 };
 
+enum class AutoSaveModes : uint8_t {
+	/** @brief Do Not Auto Save */
+	Off = 0,
+	/** @brief Auto Save When Returning to Town */
+	OnTown = 1,
+	/** @brief AutoSave Any Time Level Changes */
+	OnLevel = 2,
+};
+
 enum class OptionEntryType : uint8_t {
 	Boolean,
 	List,
@@ -565,7 +574,8 @@ struct GraphicsOptions : OptionCategoryBase {
 struct GameplayOptions : OptionCategoryBase {
 	GameplayOptions();
 	std::vector<OptionEntryBase *> GetEntries() override;
-
+	/** @brief AutoSave mode. */
+	OptionEntryEnum<AutoSaveModes> enableAutoSave;
 	/** @brief Gameplay ticks per second. */
 	OptionEntryInt<int> tickRate;
 	/** @brief Enable double walk speed when in town. */
