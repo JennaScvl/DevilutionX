@@ -610,6 +610,18 @@ void ProgressEventHandler(const SDL_Event &event, uint16_t modState)
 } // namespace
 
 bool doautosave = false;
+void DoAutoSave()
+{
+	// only auto save if singleplayer, and if doautosave is set
+	// doautosave is used to filter load events, whether any level load
+	// or just going to town triggers for auto save.
+	if (!gbIsMultiplayer && doautosave) {
+		doautosave = false;
+		SaveGame();
+		InitDiabloMsg("AutoSaved", 1000);
+	}
+}
+
 void RegisterCustomEvents()
 {
 #ifndef USE_SDL1

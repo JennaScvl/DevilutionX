@@ -852,6 +852,8 @@ void GameEventHandler(const SDL_Event &event, uint16_t modState)
 		MainWndProc(event);
 		break;
 	}
+
+
 }
 
 void RunGameLoop(interface_mode uMsg)
@@ -929,15 +931,6 @@ void RunGameLoop(interface_mode uMsg)
 		if (game_loop(gbGameLoopStartup))
 			diablo_color_cyc_logic();
 		gbGameLoopStartup = false;
-
-		// only auto save if singleplayer, and if doautosave is set
-		// doautosave is used to filter load events, whether any level load
-		// or just going to town triggers for auto save.
-		if (!gbIsMultiplayer && doautosave) {
-			doautosave = false;
-			SaveGame();
-			InitDiabloMsg("AutoSaved", 1000);
-		}
 
 		if (drawGame)
 			DrawAndBlit();
@@ -1563,6 +1556,8 @@ void GameLogic()
 	pfile_update(false);
 
 	plrctrls_after_game_logic();
+
+	DoAutoSave();
 }
 
 void TimeoutCursor(bool bTimeout)

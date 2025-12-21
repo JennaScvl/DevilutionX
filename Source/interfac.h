@@ -76,4 +76,5 @@ void CompleteProgress();
 void ShowProgress(interface_mode uMsg);
 
 extern bool doautosave;
+extern void DoAutoSave();
 } // namespace devilution
