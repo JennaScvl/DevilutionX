@@ -309,7 +309,7 @@ bool HandleProgressBarUpdate()
 	}
 	return true;
 }
-bool doautosave = false;
+
 void DoLoad(interface_mode uMsg)
 {
 	IncProgress();
@@ -609,6 +609,7 @@ void ProgressEventHandler(const SDL_Event &event, uint16_t modState)
 
 } // namespace
 
+bool doautosave = false;
 void RegisterCustomEvents()
 {
 #ifndef USE_SDL1
