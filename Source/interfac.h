@@ -75,5 +75,5 @@ void IncProgress(uint32_t steps = 1);
 void CompleteProgress();
 void ShowProgress(interface_mode uMsg);
 
-bool doautosave = false;
+extern bool doautosave;
 } // namespace devilution

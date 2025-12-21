@@ -309,7 +309,7 @@ bool HandleProgressBarUpdate()
 	}
 	return true;
 }
-
+bool doautosave = false;
 void DoLoad(interface_mode uMsg)
 {
 	IncProgress();
