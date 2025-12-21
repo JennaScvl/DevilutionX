@@ -309,7 +309,7 @@ bool HandleProgressBarUpdate()
 	}
 	return true;
 }
-bool doautosave = false;
+
 void DoLoad(interface_mode uMsg)
 {
 	IncProgress();
@@ -592,15 +592,6 @@ void ProgressEventHandler(const SDL_Event &event, uint16_t modState)
 		gbSomebodyWonGameKludge = false;
 		ProgressEventHandlerState.done = true;
 
-		//only auto save if singleplayer, and if doautosave is set
-		//doautosave is used to filter load events, whether any level load
-		//or just going to town triggers for auto save.
-		if (!gbIsMultiplayer && doautosave)
-		{
-			doautosave = false;
-			SaveGame();
-			InitDiabloMsg("AutoSaved", 1000);
-		}
 #if !defined(USE_SDL1) && !defined(__vita__)
 		if (renderer != nullptr) {
 			InitVirtualGamepadTextures(*renderer);
