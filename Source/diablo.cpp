@@ -726,7 +726,7 @@ void PrepareForFadeIn()
 	}
 }
 
-std::string PlayerIsAggroed()
+/* std::string PlayerIsAggroed()
 {
 	std::string retstr = "";
 	for (size_t i = 0; i < ActiveMonsterCount; i++) {
@@ -748,10 +748,10 @@ std::string PlayerIsAggroed()
 			retstr += "player is enemy";
 	}
 
-	return "none";
-}
+	return retstr;
+}*/
 
-/* bool PlayerIsAggroed()
+bool PlayerIsAggroed()
 {
 	for (size_t i = 0; i < ActiveMonsterCount; i++) {
 		const Monster &monster = Monsters[ActiveMonsters[i]];
@@ -767,7 +767,7 @@ std::string PlayerIsAggroed()
 	}
 
 	return false;
-}*/
+}
 
 
 Uint32 timeToAutoSave;
@@ -785,17 +785,18 @@ void DoAutoSave()
 		} else
 		if (currentTime >= timeToAutoSave)
 		{
-			InitDiabloMsg("trying to auto save", 1000);
+			//InitDiabloMsg("trying to auto save", 1000);
 			//ticks = 0;
 			doautosave = false;
 			grabTime = true;
 
 			// check if there are active monsters in aggro range
 			// do not autosave if there are
-			std::string playerIsAggroedState = PlayerIsAggroed();
-			if (playerIsAggroedState != "none") {
-				playerIsAggroedState = "AutoSave failed: " + playerIsAggroedState;
-				InitDiabloMsg(playerIsAggroedState, 1000);
+			//std::string playerIsAggroedState = PlayerIsAggroed();
+			//if (playerIsAggroedState != "none") {
+			if (PlayerIsAggroed()) {
+				//playerIsAggroedState = "AutoSave failed: " + playerIsAggroedState;
+				//InitDiabloMsg("AutoSave Failed, player under attack", 1000);
 				return;
 			}
 
