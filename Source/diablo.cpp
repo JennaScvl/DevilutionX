@@ -663,6 +663,7 @@ void PressKey(SDL_Keycode vkey, uint16_t modState)
 	}
 }
 
+
 void HandleMouseButtonDown(Uint8 button, uint16_t modState)
 {
 	if (IsPlayerInStore() && (button == SDL_BUTTON_X1
@@ -724,6 +725,95 @@ void PrepareForFadeIn()
 		DrawAndBlit();
 	}
 }
+
+std::string PlayerIsAggroed()
+{
+	std::string retstr = "";
+	for (size_t i = 0; i < ActiveMonsterCount; i++) {
+		const Monster &monster = Monsters[ActiveMonsters[i]];
+
+		if (monster.hasNoLife()) {
+			retstr += "has no life, ";
+			continue;
+		}
+		if ((monster.flags & (MFLAG_HIDDEN | MFLAG_NO_ENEMY)) != 0) {
+			retstr += "hidden or no enemy, ";
+			continue;
+		}
+		if ((monster.flags & MFLAG_TARGETS_MONSTER) != 0) {
+			retstr += "targets monster, ";
+			continue;
+		}
+		if (monster.enemy == MyPlayerId)
+			retstr += "player is enemy";
+	}
+
+	return "none";
+}
+
+/* bool PlayerIsAggroed()
+{
+	for (size_t i = 0; i < ActiveMonsterCount; i++) {
+		const Monster &monster = Monsters[ActiveMonsters[i]];
+
+		if (monster.hasNoLife())
+			continue;
+		if ((monster.flags & (MFLAG_HIDDEN | MFLAG_NO_ENEMY)) != 0) 
+			continue;
+		if ((monster.flags & MFLAG_TARGETS_MONSTER) != 0)
+			continue;
+		if (monster.enemy == MyPlayerId)
+			return true;
+	}
+
+	return false;
+}*/
+
+
+Uint32 timeToAutoSave;
+bool grabTime = true;
+void DoAutoSave()
+{
+	// only auto save if singleplayer, and if doautosave is set
+	// doautosave is used to filter load events, whether any level load
+	// or just going to town triggers for auto save.
+	if (!gbIsMultiplayer && doautosave) {
+		Uint32 currentTime = SDL_GetTicks();
+		if (grabTime) {
+			timeToAutoSave = currentTime + 500;
+			grabTime = false;
+		} else
+		if (currentTime >= timeToAutoSave)
+		{
+			InitDiabloMsg("trying to auto save", 1000);
+			//ticks = 0;
+			doautosave = false;
+			grabTime = true;
+
+			// check if there are active monsters in aggro range
+			// do not autosave if there are
+			std::string playerIsAggroedState = PlayerIsAggroed();
+			if (playerIsAggroedState != "none") {
+				playerIsAggroedState = "AutoSave failed: " + playerIsAggroedState;
+				InitDiabloMsg(playerIsAggroedState, 1000);
+				return;
+			}
+
+			LastPlayerAction = PlayerActionType::None;
+
+			// simulating menu events seems to fix a problem with player position
+			// appearing to not be properly tracked by the simulation when the
+			// auto save is loaded during the same session
+			gamemenu_on();
+			gamemenu_save_game(false);
+			// gamemenu_off();
+			//  SaveGame();
+			ClrDiabloMsg();
+			InitDiabloMsg("Auto Saved", 1000);
+		}
+	}
+}
+
 
 void GameEventHandler(const SDL_Event &event, uint16_t modState)
 {
