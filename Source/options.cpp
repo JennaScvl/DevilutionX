@@ -831,6 +831,12 @@ std::vector<OptionEntryBase *> GraphicsOptions::GetEntries()
 
 GameplayOptions::GameplayOptions()
     : OptionCategoryBase("Game", N_("Gameplay"), N_("Gameplay Settings"))
+    , enableAutoSave("Auto Save", OptionEntryFlags::None, N_("Auto Save"), N_("Enables Auto Save."), AutoSaveModes::Off,
+          {
+              { AutoSaveModes::Off, N_("Off") },
+              { AutoSaveModes::OnTown, N_("Return to Town") },
+              { AutoSaveModes::OnLevel, N_("Any Level Change") },
+          })
     , tickRate("Speed", OptionEntryFlags::Invisible, "Speed", "Gameplay ticks per second.", 20)
     , runInTown("Run in Town", OptionEntryFlags::CantChangeInMultiPlayer, N_("Run in Town"), N_("Enable jogging/fast walking in town for Diablo and Hellfire. This option was introduced in the expansion."), false)
     , grabInput("Grab Input", OptionEntryFlags::None, N_("Grab Input"), N_("When enabled mouse is locked to the game window."), false)
@@ -903,6 +909,7 @@ std::vector<OptionEntryBase *> GameplayOptions::GetEntries()
 		&showMonsterType,
 		&showItemLabels,
 		&enableFloatingNumbers,
+		&enableAutoSave,
 		&autoRefillBelt,
 		&autoEquipWeapons,
 		&autoEquipArmor,

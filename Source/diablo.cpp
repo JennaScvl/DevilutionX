@@ -663,6 +663,7 @@ void PressKey(SDL_Keycode vkey, uint16_t modState)
 	}
 }
 
+
 void HandleMouseButtonDown(Uint8 button, uint16_t modState)
 {
 	if (IsPlayerInStore() && (button == SDL_BUTTON_X1
@@ -724,6 +725,62 @@ void PrepareForFadeIn()
 		DrawAndBlit();
 	}
 }
+
+bool PlayerIsAggroed()
+{
+	for (size_t i = 0; i < ActiveMonsterCount; i++) {
+		const Monster &monster = Monsters[ActiveMonsters[i]];
+
+		if (monster.hasNoLife())
+			continue;
+		if ((monster.flags & (MFLAG_HIDDEN | MFLAG_NO_ENEMY)) != 0) 
+			continue;
+		if ((monster.flags & MFLAG_TARGETS_MONSTER) != 0)
+			continue;
+		if (monster.enemy == MyPlayerId)
+			return true;
+	}
+
+	return false;
+}
+
+
+Uint32 timeToAutoSave;
+bool grabTime = true;
+void DoAutoSave()
+{
+	// only auto save if singleplayer, and if doautosave is set
+	// doautosave is used to filter load events, whether any level load
+	// or just going to town triggers for auto save.
+	if (!gbIsMultiplayer && doautosave) {
+		Uint32 currentTime = SDL_GetTicks();
+		if (grabTime) {
+			timeToAutoSave = currentTime + 500;
+			grabTime = false;
+		} else
+		if (currentTime >= timeToAutoSave)
+		{
+			doautosave = false;
+			grabTime = true;
+
+			// check if there are active monsters in aggro range
+			// do not autosave if there are
+			if (PlayerIsAggroed()) {
+				InitDiabloMsg("Safety Failed", 1000);
+				return;
+			}
+			// simulating menu events seems to fix a problem with player position
+			// appearing to not be properly tracked by the simulation when the
+			// auto save is loaded during the same session
+			gamemenu_on();
+			gamemenu_save_game(false);
+
+			ClrDiabloMsg();
+			InitDiabloMsg("Auto Saved", 1000);
+		}
+	}
+}
+
 
 void GameEventHandler(const SDL_Event &event, uint16_t modState)
 {
@@ -852,6 +909,8 @@ void GameEventHandler(const SDL_Event &event, uint16_t modState)
 		MainWndProc(event);
 		break;
 	}
+
+
 }
 
 void RunGameLoop(interface_mode uMsg)
@@ -929,6 +988,7 @@ void RunGameLoop(interface_mode uMsg)
 		if (game_loop(gbGameLoopStartup))
 			diablo_color_cyc_logic();
 		gbGameLoopStartup = false;
+
 		if (drawGame)
 			DrawAndBlit();
 #ifdef GPERF_HEAP_FIRST_GAME_ITERATION
@@ -1553,6 +1613,8 @@ void GameLogic()
 	pfile_update(false);
 
 	plrctrls_after_game_logic();
+
+	DoAutoSave();
 }
 
 void TimeoutCursor(bool bTimeout)
