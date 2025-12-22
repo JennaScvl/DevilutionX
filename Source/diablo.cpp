@@ -726,52 +726,57 @@ void PrepareForFadeIn()
 	}
 }
 
-bool PlayerIsAggroed()
+// Heuristic: we treat the player as "in danger" if any *hostile* active monster
+// has acquired the player as its enemy and could plausibly engage (reachable + LoS).
+bool IsPlayerInDanger()
 {
-	for (size_t i = 0; i < ActiveMonsterCount; i++) {
-		const Monster &monster = Monsters[ActiveMonsters[i]];
+	const Player &player = Players[MyPlayerId];
 
-		if (monster.hasNoLife())
+	for (size_t i = 0; i < ActiveMonsterCount; i++) {
+
+		const Monster &monster = Monsters[ActiveMonsters[i]];
+		
+		// Fast reject
+		if (monster.hasNoLife()) continue;
+		if ((monster.flags & MFLAG_HIDDEN) != 0) continue;
+		if ((monster.flags & MFLAG_NO_ENEMY) != 0) continue;
+		if ((monster.flags & MFLAG_TARGETS_MONSTER) != 0) continue;
+		if (monster.enemy != MyPlayerId) continue;
+
+		// Plausibility checks.
+		if (monster.position.tile.WalkingDistance(player.position.tile) > MaxPathLengthMonsters)
 			continue;
-		if ((monster.flags & (MFLAG_HIDDEN | MFLAG_NO_ENEMY)) != 0) 
+		if (!LineClearMissile(monster.position.tile, player.position.tile))
 			continue;
-		if ((monster.flags & MFLAG_TARGETS_MONSTER) != 0)
-			continue;
-		if (monster.enemy == MyPlayerId)
-			return true;
+
+		return true;
+		
 	}
 
 	return false;
 }
 
-
-Uint32 timeToAutoSave;
-bool grabTime = true;
 void DoAutoSave()
 {
-	// only auto save if singleplayer, and if doautosave is set
-	// doautosave is used to filter load events, whether any level load
-	// or just going to town triggers for auto save.
+	static Uint32 timeToAutoSave = 0;
+	static bool pending = false;
 	if (!gbIsMultiplayer && doautosave) {
 		Uint32 currentTime = SDL_GetTicks();
-		if (grabTime) {
+
+		if (!pending) {
 			timeToAutoSave = currentTime + 500;
-			grabTime = false;
+			pending = true;
 		} else
 		if (currentTime >= timeToAutoSave)
 		{
 			doautosave = false;
-			grabTime = true;
+			pending = false;
 
-			// check if there are active monsters in aggro range
-			// do not autosave if there are
-			if (PlayerIsAggroed()) {
-				InitDiabloMsg("Safety Failed", 1000);
+			if (IsPlayerInDanger()) {
 				return;
 			}
-			// simulating menu events seems to fix a problem with player position
-			// appearing to not be properly tracked by the simulation when the
-			// auto save is loaded during the same session
+
+			// Saving via the menu path avoids a position/state desync when loading an autosave in the same session.
 			gamemenu_on();
 			gamemenu_save_game(false);
 
