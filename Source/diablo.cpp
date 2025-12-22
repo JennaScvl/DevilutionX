@@ -726,31 +726,6 @@ void PrepareForFadeIn()
 	}
 }
 
-/* std::string PlayerIsAggroed()
-{
-	std::string retstr = "";
-	for (size_t i = 0; i < ActiveMonsterCount; i++) {
-		const Monster &monster = Monsters[ActiveMonsters[i]];
-
-		if (monster.hasNoLife()) {
-			retstr += "has no life, ";
-			continue;
-		}
-		if ((monster.flags & (MFLAG_HIDDEN | MFLAG_NO_ENEMY)) != 0) {
-			retstr += "hidden or no enemy, ";
-			continue;
-		}
-		if ((monster.flags & MFLAG_TARGETS_MONSTER) != 0) {
-			retstr += "targets monster, ";
-			continue;
-		}
-		if (monster.enemy == MyPlayerId)
-			retstr += "player is enemy";
-	}
-
-	return retstr;
-}*/
-
 bool PlayerIsAggroed()
 {
 	for (size_t i = 0; i < ActiveMonsterCount; i++) {
@@ -785,18 +760,12 @@ void DoAutoSave()
 		} else
 		if (currentTime >= timeToAutoSave)
 		{
-			//InitDiabloMsg("trying to auto save", 1000);
-			//ticks = 0;
 			doautosave = false;
 			grabTime = true;
 
 			// check if there are active monsters in aggro range
 			// do not autosave if there are
-			//std::string playerIsAggroedState = PlayerIsAggroed();
-			//if (playerIsAggroedState != "none") {
 			if (PlayerIsAggroed()) {
-				//playerIsAggroedState = "AutoSave failed: " + playerIsAggroedState;
-				//InitDiabloMsg("AutoSave Failed, player under attack", 1000);
 				return;
 			}
 
@@ -807,8 +776,6 @@ void DoAutoSave()
 			// auto save is loaded during the same session
 			gamemenu_on();
 			gamemenu_save_game(false);
-			// gamemenu_off();
-			//  SaveGame();
 			ClrDiabloMsg();
 			InitDiabloMsg("Auto Saved", 1000);
 		}
